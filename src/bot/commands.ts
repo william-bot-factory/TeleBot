@@ -50,12 +50,16 @@ export function registerCommands(bot: Bot) {
     const text = ctx.message.text;
     const isGroup = ctx.chat.type === "group" || ctx.chat.type === "supergroup";
 
+    console.log(`[chat] type=${ctx.chat.type} text="${text}" entities=${JSON.stringify(ctx.message.entities)} botId=${ctx.me.id} botUsername=${ctx.me.username}`);
+
     // 群聊中：只有 @bot 提及或回复机器人消息时才触发
     if (isGroup) {
       const botUsername = ctx.me.username;
       const mentioned = ctx.message.entities?.some((e) => {
         if (e.type === "mention" && botUsername) {
-          return text.substring(e.offset, e.offset + e.length) === `@${botUsername}`;
+          const mentionText = text.substring(e.offset, e.offset + e.length);
+          console.log(`[mention] entity="${mentionText}" expected="@${botUsername}" match=${mentionText === `@${botUsername}`}`);
+          return mentionText === `@${botUsername}`;
         }
         if (e.type === "text_mention") {
           return e.user?.id === ctx.me.id;
@@ -64,6 +68,8 @@ export function registerCommands(bot: Bot) {
       });
       const isReplyToBot =
         ctx.message.reply_to_message?.from?.id === ctx.me.id;
+
+      console.log(`[group] mentioned=${mentioned} isReplyToBot=${isReplyToBot}`);
 
       if (!mentioned && !isReplyToBot) {
         return;
