@@ -52,9 +52,16 @@ export function registerCommands(bot: Bot) {
 
     // 群聊中：只有 @bot 提及或回复机器人消息时才触发
     if (isGroup) {
-      const mentioned = ctx.message.entities?.some(
-        (e) => e.type === "mention" || e.type === "text_mention"
-      );
+      const botUsername = ctx.me.username;
+      const mentioned = ctx.message.entities?.some((e) => {
+        if (e.type === "mention" && botUsername) {
+          return text.substring(e.offset, e.offset + e.length) === `@${botUsername}`;
+        }
+        if (e.type === "text_mention") {
+          return e.user?.id === ctx.me.id;
+        }
+        return false;
+      });
       const isReplyToBot =
         ctx.message.reply_to_message?.from?.id === ctx.me.id;
 
@@ -64,8 +71,9 @@ export function registerCommands(bot: Bot) {
     }
 
     // 提取实际文本（去掉 @bot 提及部分）
-    const cleanText = isGroup
-      ? text.replace(/@\w+\s*/, "").trim()
+    const botUsername = ctx.me.username;
+    const cleanText = isGroup && botUsername
+      ? text.replace(new RegExp(`@${botUsername}\\s*`, "g"), "").trim()
       : text;
 
     if (!cleanText) return;
