@@ -2,7 +2,7 @@ import type { Message } from "./conversation";
 
 const DEEPSEEK_API_KEY = () => process.env.DEEPSEEK_API_KEY ?? "";
 const DEEPSEEK_BASE_URL = () => process.env.DEEPSEEK_BASE_URL ?? "https://api.deepseek.com";
-const DEEPSEEK_MODEL = () => process.env.DEEPSEEK_MODEL ?? "deepseek-v4";
+const DEEPSEEK_MODEL = () => process.env.DEEPSEEK_MODEL ?? "deepseek-v4-flash";
 
 const SYSTEM_PROMPT = "你是一个友好的 Telegram 助手。用简洁自然的中文回复。";
 const TIMEOUT_MS = 30_000;
