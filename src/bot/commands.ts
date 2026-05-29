@@ -11,13 +11,16 @@ export function registerCommands(bot: Bot) {
   });
 
   bot.command("help", async (ctx) => {
+    const chatId = ctx.chat.id;
+    const aiStatus = memoryStore.isAiEnabled(chatId) ? "开启" : "关闭";
     await ctx.reply(
       "Available commands:\n" +
         "/start — Welcome message\n" +
         "/help — Show this help\n" +
         "/ping — Check bot response\n" +
         "/demo — Inline keyboard demo\n" +
-        "/new — Start a new conversation"
+        "/new — Start a new conversation\n" +
+        `/ai — Toggle AI replies (current: ${aiStatus})`
     );
   });
 
@@ -45,21 +48,25 @@ export function registerCommands(bot: Bot) {
     await ctx.reply("已开始新对话，之前的聊天记录已清除。");
   });
 
+  bot.command("ai", async (ctx) => {
+    const chatId = ctx.chat.id;
+    const enabled = memoryStore.toggleAi(chatId);
+    await ctx.reply(enabled ? "AI 回复已开启" : "AI 回复已关闭");
+  });
+
   bot.on("message:text", async (ctx) => {
     const chatId = ctx.chat.id;
     const text = ctx.message.text;
     const isGroup = ctx.chat.type === "group" || ctx.chat.type === "supergroup";
 
-    console.log(`[chat] type=${ctx.chat.type} text="${text}" entities=${JSON.stringify(ctx.message.entities)} botId=${ctx.me.id} botUsername=${ctx.me.username}`);
+    if (!memoryStore.isAiEnabled(chatId)) return;
 
     // 群聊中：只有 @bot 提及或回复机器人消息时才触发
     if (isGroup) {
       const botUsername = ctx.me.username;
       const mentioned = ctx.message.entities?.some((e) => {
         if (e.type === "mention" && botUsername) {
-          const mentionText = text.substring(e.offset, e.offset + e.length);
-          console.log(`[mention] entity="${mentionText}" expected="@${botUsername}" match=${mentionText === `@${botUsername}`}`);
-          return mentionText === `@${botUsername}`;
+          return text.substring(e.offset, e.offset + e.length) === `@${botUsername}`;
         }
         if (e.type === "text_mention") {
           return e.user?.id === ctx.me.id;
@@ -68,8 +75,6 @@ export function registerCommands(bot: Bot) {
       });
       const isReplyToBot =
         ctx.message.reply_to_message?.from?.id === ctx.me.id;
-
-      console.log(`[group] mentioned=${mentioned} isReplyToBot=${isReplyToBot}`);
 
       if (!mentioned && !isReplyToBot) {
         return;

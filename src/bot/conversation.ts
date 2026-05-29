@@ -7,6 +7,17 @@ const MAX_MESSAGES = 40; // 20 轮对话
 
 export class MemoryStore {
   private histories = new Map<number, Message[]>();
+  private aiEnabled = new Map<number, boolean>();
+
+  isAiEnabled(chatId: number): boolean {
+    return this.aiEnabled.get(chatId) ?? true;
+  }
+
+  toggleAi(chatId: number): boolean {
+    const next = !this.isAiEnabled(chatId);
+    this.aiEnabled.set(chatId, next);
+    return next;
+  }
 
   getHistory(chatId: number): Message[] {
     return this.histories.get(chatId)?.slice() ?? [];
