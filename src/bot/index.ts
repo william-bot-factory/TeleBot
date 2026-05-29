@@ -1,13 +1,16 @@
-import { Bot, webhookCallback } from "grammy";
+import { Bot } from "grammy";
 import { registerCommands } from "./commands";
 
-const token = process.env.BOT_TOKEN;
-if (!token) {
-  throw new Error("BOT_TOKEN environment variable is not set");
+let _bot: Bot | null = null;
+
+export function getBot(): Bot {
+  if (!_bot) {
+    const token = process.env.BOT_TOKEN;
+    if (!token) {
+      throw new Error("BOT_TOKEN environment variable is not set");
+    }
+    _bot = new Bot(token);
+    registerCommands(_bot);
+  }
+  return _bot;
 }
-
-const bot = new Bot(token);
-registerCommands(bot);
-
-export const handleUpdate = webhookCallback(bot, "next-js");
-export default bot;
