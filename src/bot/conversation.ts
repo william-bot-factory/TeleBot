@@ -10,7 +10,7 @@ export class MemoryStore {
   private aiEnabled = new Map<number, boolean>();
 
   isAiEnabled(chatId: number): boolean {
-    return this.aiEnabled.get(chatId) ?? true;
+    return this.aiEnabled.get(chatId) ?? false;
   }
 
   toggleAi(chatId: number): boolean {
