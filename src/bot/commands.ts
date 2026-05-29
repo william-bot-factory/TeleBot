@@ -1,10 +1,12 @@
 import type { Bot } from "grammy";
 import { InlineKeyboard } from "grammy";
+import { chat } from "./deepseek";
+import { memoryStore } from "./conversation";
 
 export function registerCommands(bot: Bot) {
   bot.command("start", async (ctx) => {
     await ctx.reply(
-      "Hello! I'm a Telegram Bot running on Next.js + grammY.\n\nUse /help to see available commands."
+      "Hello! I'm a Telegram Bot with DeepSeek AI.\n\nUse /help to see available commands."
     );
   });
 
@@ -14,7 +16,8 @@ export function registerCommands(bot: Bot) {
         "/start — Welcome message\n" +
         "/help — Show this help\n" +
         "/ping — Check bot response\n" +
-        "/demo — Inline keyboard demo"
+        "/demo — Inline keyboard demo\n" +
+        "/new — Start a new conversation"
     );
   });
 
@@ -36,7 +39,49 @@ export function registerCommands(bot: Bot) {
     await ctx.answerCallbackQuery(`You pressed: ${value}`);
   });
 
+  bot.command("new", async (ctx) => {
+    const chatId = ctx.chat.id;
+    memoryStore.clearHistory(chatId);
+    await ctx.reply("已开始新对话，之前的聊天记录已清除。");
+  });
+
   bot.on("message:text", async (ctx) => {
-    await ctx.reply(`Echo: ${ctx.message.text}`);
+    const chatId = ctx.chat.id;
+    const text = ctx.message.text;
+    const isGroup = ctx.chat.type === "group" || ctx.chat.type === "supergroup";
+
+    // 群聊中：只有 @bot 提及或回复机器人消息时才触发
+    if (isGroup) {
+      const mentioned = ctx.message.entities?.some(
+        (e) => e.type === "mention" || e.type === "text_mention"
+      );
+      const isReplyToBot =
+        ctx.message.reply_to_message?.from?.id === ctx.me.id;
+
+      if (!mentioned && !isReplyToBot) {
+        return;
+      }
+    }
+
+    // 提取实际文本（去掉 @bot 提及部分）
+    const cleanText = isGroup
+      ? text.replace(/@\w+\s*/, "").trim()
+      : text;
+
+    if (!cleanText) return;
+
+    try {
+      await ctx.replyWithChatAction("typing");
+
+      memoryStore.pushMessage(chatId, "user", cleanText);
+      const history = memoryStore.getHistory(chatId);
+      const reply = await chat(history);
+      memoryStore.pushMessage(chatId, "assistant", reply);
+
+      await ctx.reply(reply);
+    } catch (error) {
+      console.error("DeepSeek chat error:", error);
+      await ctx.reply("AI 服务暂时不可用，请稍后再试。");
+    }
   });
 }
