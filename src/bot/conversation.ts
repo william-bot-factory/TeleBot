@@ -1,0 +1,32 @@
+export interface Message {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
+
+const MAX_MESSAGES = 40; // 20 轮对话
+
+export class MemoryStore {
+  private histories = new Map<number, Message[]>();
+
+  getHistory(chatId: number): Message[] {
+    return this.histories.get(chatId) ?? [];
+  }
+
+  pushMessage(chatId: number, role: "user" | "assistant", content: string): void {
+    let history = this.histories.get(chatId);
+    if (!history) {
+      history = [];
+      this.histories.set(chatId, history);
+    }
+    history.push({ role, content });
+    if (history.length > MAX_MESSAGES) {
+      history.splice(0, history.length - MAX_MESSAGES);
+    }
+  }
+
+  clearHistory(chatId: number): void {
+    this.histories.delete(chatId);
+  }
+}
+
+export const memoryStore = new MemoryStore();
