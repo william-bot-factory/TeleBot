@@ -45,7 +45,16 @@ export async function chat(userMessages: Message[]): Promise<string> {
     }
 
     const data = (await res.json()) as ChatCompletionResponse;
-    return data.choices[0].message.content;
+    const content = data.choices?.[0]?.message?.content;
+    if (!content) {
+      throw new Error("DeepSeek API returned an empty response");
+    }
+    return content;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new Error(`DeepSeek API request timed out after ${TIMEOUT_MS}ms`);
+    }
+    throw err;
   } finally {
     clearTimeout(timer);
   }

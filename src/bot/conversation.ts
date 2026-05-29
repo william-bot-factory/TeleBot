@@ -9,7 +9,7 @@ export class MemoryStore {
   private histories = new Map<number, Message[]>();
 
   getHistory(chatId: number): Message[] {
-    return this.histories.get(chatId) ?? [];
+    return this.histories.get(chatId)?.slice() ?? [];
   }
 
   pushMessage(chatId: number, role: "user" | "assistant", content: string): void {
